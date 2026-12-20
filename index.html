@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>معاينة 3D تفاعلية — وحدة تخزين البار (209×37×103 سم)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: rgba(17, 24, 39, 0.88);
+      --border: rgba(255, 255, 255, 0.12);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.18);
+      --text: #f9fafb;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: var(--bg); color: var(--text);
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      touch-action: none; user-select: none;
+    }
+    #canvas-container {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle at 50% 42%, #222c3e 0%, #0b0f17 78%);
+    }
+    .top-bar {
+      position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px;
+      z-index: 20; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; pointer-events: none;
+    }
+    .brand-pill {
+      pointer-events: auto; background: var(--panel);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 7px 12px; display: flex; flex-direction: column;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .brand-pill h1 { margin: 0; font-size: 13px; font-weight: 800; color: #fff; white-space: nowrap; }
+    .brand-pill span { font-size: 10.5px; color: var(--amber); font-weight: 700; white-space: nowrap; }
+    .top-btn {
+      pointer-events: auto; background: var(--panel);
+      backdrop-filter: blur(12px); border: 1px solid var(--border); color: #fff;
+      border-radius: 12px; padding: 8px 11px; font-size: 12px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .hold-hint {
+      position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+      z-index: 15; background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(251, 191, 36, 0.35); color: #fde68a;
+      padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      pointer-events: none; white-space: nowrap; transition: opacity 0.4s;
+    }
+    #hold-ring {
+      position: fixed; width: 64px; height: 64px; margin: -32px 0 0 -32px;
+      pointer-events: none; z-index: 50; display: none;
+    }
+    #hold-ring circle.bg { fill: none; stroke: rgba(255,255,255,0.2); stroke-width: 4; }
+    #hold-ring circle.fg {
+      fill: none; stroke: var(--amber); stroke-width: 4.5; stroke-linecap: round;
+      stroke-dasharray: 163.36; stroke-dashoffset: 163.36;
+      transform: rotate(-90deg); transform-origin: 50% 50%;
+    }
+    #part-card {
+      position: fixed; top: 72px; right: 12px; left: 12px; max-width: 390px; margin: 0 auto;
+      z-index: 35; background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(16px); border: 1.5px solid var(--amber); border-radius: 16px;
+      padding: 13px 15px; box-shadow: 0 18px 40px rgba(0,0,0,0.6); display: none;
+    }
+    .part-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+    .part-badge {
+      font-size: 10.5px; font-weight: 800; color: #111827; background: var(--amber);
+      padding: 2px 8px; border-radius: 999px; display: inline-block; margin-bottom: 4px;
+    }
+    .part-title { font-size: 15px; font-weight: 800; color: #fff; margin: 0; }
+    .part-close {
+      background: rgba(255,255,255,0.1); border: none; color: #fff;
+      width: 28px; height: 28px; border-radius: 50%; font-size: 15px; cursor: pointer;
+    }
+    .part-specs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+    .spec-box {
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+      border-radius: 9px; padding: 6px 8px;
+    }
+    .spec-box small { display: block; font-size: 10px; color: var(--muted); font-weight: 700; }
+    .spec-box strong { font-size: 12px; color: #fef3c7; font-weight: 800; }
+    .part-note {
+      font-size: 12px; line-height: 1.45; color: #d1d5db; margin: 0 0 10px 0;
+      background: rgba(245, 158, 11, 0.08); border-right: 3px solid var(--amber);
+      padding: 6px 9px; border-radius: 6px;
+    }
+    .part-actions { display: flex; gap: 6px; }
+    .part-actions button {
+      flex: 1; border: 1px solid var(--border); background: rgba(255,255,255,0.08);
+      color: #fff; padding: 7px 10px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .part-actions button.primary { background: var(--amber); color: #111827; border-color: var(--amber); }
+
+    .cam-pills {
+      position: fixed; left: 10px; top: 50%; transform: translateY(-50%);
+      z-index: 20; display: flex; flex-direction: column; gap: 6px;
+    }
+    .cam-btn {
+      background: var(--panel); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); color: #e5e7eb;
+      border-radius: 10px; padding: 7px 9px; font-size: 11px; font-weight: 700;
+      cursor: pointer; min-width: 48px; text-align: center;
+    }
+    .cam-btn.active { border-color: var(--amber); color: var(--amber); background: rgba(245,158,11,0.16); }
+
+    .bottom-dock {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 25;
+      background: rgba(13, 18, 30, 0.92);
+      backdrop-filter: blur(16px); border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      padding: 9px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -10px 30px rgba(0,0,0,0.45);
+    }
+    .dock-handle-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .explode-wrap { flex: 1; display: flex; align-items: center; gap: 9px; }
+    .explode-wrap label { font-size: 12px; font-weight: 800; color: #fde68a; white-space: nowrap; }
+    .explode-wrap input[type=range] { flex: 1; accent-color: var(--amber); height: 6px; cursor: pointer; }
+    .explode-val { font-size: 11.5px; font-weight: 800; color: #fff; min-width: 36px; text-align: left; }
+    .controls-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .ctrl-btn {
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      color: #e5e7eb; border-radius: 10px; padding: 8px 6px;
+      font-size: 11.5px; font-weight: 700; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.2;
+    }
+    .ctrl-btn.on { background: var(--amber-soft); border-color: var(--amber); color: #fde68a; }
+    @media (min-width: 768px) {
+      .bottom-dock {
+        max-width: 640px; left: 50%; right: auto; transform: translateX(-50%);
+        bottom: 14px; border-radius: 18px; border: 1px solid var(--border);
+      }
+      .controls-grid { grid-template-columns: repeat(5, 1fr); }
+    }
+    .dim-label {
+      position: fixed; z-index: 12; pointer-events: none;
+      background: rgba(15, 23, 42, 0.9); color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.5); border-radius: 6px;
+      padding: 2px 7px; font-size: 11px; font-weight: 800;
+      transform: translate(-50%, -50%); white-space: nowrap; display: none;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div class="top-bar">
+    <div class="brand-pill">
+      <h1>وحدة تخزين البار — 3D تفاعلية</h1>
+      <span>209×37×103 سم • 3 ضلف تاتش • أسود مط</span>
+    </div>
+    <button class="top-btn" id="btn-export-glb">📦 GLB</button>
+  </div>
+
+  <div class="hold-hint" id="hold-hint">👆 اضغط مطوّلاً على أي ضلفة أو رف أو قاطع لعرض مقاسه</div>
+
+  <svg id="hold-ring" viewBox="0 0 64 64">
+    <circle class="bg" cx="32" cy="32" r="26" />
+    <circle class="fg" id="hold-circle" cx="32" cy="32" r="26" />
+  </svg>
+
+  <div id="part-card">
+    <div class="part-head">
+      <div>
+        <span class="part-badge" id="pc-category">—</span>
+        <h2 class="part-title" id="pc-name">—</h2>
+      </div>
+      <button class="part-close" id="pc-close">✕</button>
+    </div>
+    <div class="part-specs">
+      <div class="spec-box"><small>المقاس (سم)</small><strong id="pc-dim">—</strong></div>
+      <div class="spec-box"><small>الخامة / التشطيب</small><strong id="pc-mat">—</strong></div>
+    </div>
+    <p class="part-note" id="pc-note">—</p>
+    <div class="part-actions">
+      <button id="pc-hide">👁️ إخفاء القطعة</button>
+      <button class="primary" id="pc-show-all">إظهار الكل</button>
+    </div>
+  </div>
+
+  <div class="cam-pills">
+    <button class="cam-btn active" data-cam="iso">3D</button>
+    <button class="cam-btn" data-cam="front">أمامي</button>
+    <button class="cam-btn" data-cam="side">جانبي</button>
+    <button class="cam-btn" data-cam="top">علوي</button>
+  </div>
+
+  <div class="dim-label" id="dim-w">العرض: 209 سم</div>
+  <div class="dim-label" id="dim-h">الارتفاع: 103 سم (100+3)</div>
+  <div class="dim-label" id="dim-d">العمق: 37 سم</div>
+
+  <div class="bottom-dock">
+    <div class="dock-handle-row">
+      <div class="explode-wrap">
+        <label for="explode-slider">🧩 فكّك / جمّع</label>
+        <input type="range" id="explode-slider" min="0" max="100" value="0" />
+        <span class="explode-val" id="explode-val">0%</span>
+      </div>
+    </div>
+    <div class="controls-grid">
+      <button class="ctrl-btn" id="btn-doors">
+        <span>🚪 الـ 3 ضلف</span>
+        <strong id="lbl-doors">مقفولة</strong>
+      </button>
+      <button class="ctrl-btn" id="btn-xray">
+        <span>🩻 عرض داخلي</span>
+        <strong id="lbl-xray">عادي</strong>
+      </button>
+      <button class="ctrl-btn on" id="btn-dims">
+        <span>📐 المقاسات</span>
+        <strong id="lbl-dims">ظاهرة</strong>
+      </button>
+      <button class="ctrl-btn" id="btn-show-all">
+        <span>👁️ إظهار الكل</span>
+        <strong>إعادة ضبط</strong>
+      </button>
+      <button class="ctrl-btn" id="btn-reset">
+        <span>🔄 Reset</span>
+        <strong>تصفير</strong>
+      </button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+
+    const isPortrait = window.innerHeight > window.innerWidth;
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 200);
+    const sInit = isPortrait ? 2.65 : 1.1;
+    camera.position.set(1.8 * sInit, isPortrait ? 1.55 : 1.35, 2.65 * sInit);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0, isPortrait ? 0.44 : 0.52, 0);
+    controls.minDistance = 0.3;
+    controls.maxDistance = Infinity;
+    controls.maxPolarAngle = Math.PI * 0.85;
+
+    // Lighting designed to sculpt unified matte-black surfaces cleanly
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.6);
+    keyLight.position.set(2.5, 4.2, 3.2);
+    keyLight.castShadow = true;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xc7d2fe, 0.85);
+    fillLight.position.set(-2.8, 2.0, 2.2);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xfde68a, 0.7);
+    rimLight.position.set(0, 2.5, -2.8);
+    scene.add(rimLight);
+
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(12, 12),
+      new THREE.MeshStandardMaterial({ color: 0x161b26, roughness: 0.88, metalness: 0.05 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const grid = new THREE.GridHelper(8, 32, 0x334155, 0x1f2937);
+    grid.position.y = 0.001;
+    scene.add(grid);
+
+    // Unified matte-black exterior + slightly lighter dark charcoal interior so shelves read clearly when open
+    const matExterior = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.62, metalness: 0.10 });
+    const matInterior = new THREE.MeshStandardMaterial({ color: 0x202530, roughness: 0.68, metalness: 0.06 });
+    const matHinge = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.3, metalness: 0.85 });
+    const matPiston = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4, metalness: 0.3 });
+
+    const cabinetRoot = new THREE.Group();
+    scene.add(cabinetRoot);
+    const partGroups = [];
+
+    function registerPart(group, meta, explodeVec, hideInXray = false) {
+      group.userData.partMeta = meta;
+      group.traverse((c) => {
+        if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; }
+      });
+      const entry = { group, meta, basePos: group.position.clone(), explodeVec: explodeVec.clone(), hideInXray };
+      partGroups.push(entry);
+      cabinetRoot.add(group);
+      return entry;
+    }
+
+    function addBox(parent, w, h, d, mat, x, y, z) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      parent.add(m);
+      return m;
+    }
+
+    // Outer dimensions (meters): W=2.09, D=0.37, BodyH=1.00, FeetH=0.03 -> TotalH=1.03
+    // 1. 8 Sturdy Black Feet (3 cm tall)
+    const feetGrp = new THREE.Group();
+    const footGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.03, 18);
+    for (const fx of [-1.00, -0.345, 0.345, 1.00]) {
+      for (const fz of [-0.14, 0.13]) {
+        const f = new THREE.Mesh(footGeo, matExterior);
+        f.position.set(fx, 0.015, fz);
+        feetGrp.add(f);
+      }
+    }
+    registerPart(feetGrp, {
+      category: 'الأرجل',
+      name: '8 أرجل سوداء متينة (ارتفاع 3 سم)',
+      dim: 'قطر 4 × ارتفاع 3 سم (العدد 8)',
+      mat: 'أسود مط ثقيل (موزعة تحت الأجناب والقواطيع)',
+      note: 'ترفع الوحدة 3 سم عن الأرض ليصبح الارتفاع الكلي 103 سم وتمنع ترخيم العرض الـ 209 سم.'
+    }, new THREE.Vector3(0, 0, 0), false);
+
+    // 2. Bottom Floor Panel (2 cm thick, 209 x 35 cm)
+    const botGrp = new THREE.Group();
+    addBox(botGrp, 2.09, 0.02, 0.35, matExterior, 0, 0.04, -0.01);
+    registerPart(botGrp, {
+      category: 'الهيكل',
+      name: 'الأرضية السفلية (المستوى 1)',
+      dim: '209 × 35 × سمك 2 سم',
+      mat: 'خشب دهان أسود مط بالكامل',
+      note: 'تمثل أرضية المستوى الأول داخل الـ 3 خانات، وترتكز على الـ 8 أرجل.'
+    }, new THREE.Vector3(0, 0, -0.18), false);
+
+    // 3. Top Countertop Panel (2 cm thick, 209 x 37 cm)
+    const topGrp = new THREE.Group();
+    addBox(topGrp, 2.09, 0.02, 0.37, matExterior, 0, 1.02, 0);
+    registerPart(topGrp, {
+      category: 'القرصة العلوية',
+      name: 'القرصة العلوية (أسود مط سادة)',
+      dim: '209 × 37 × سمك 2 سم',
+      mat: 'خشب دهان أسود مط بالكامل بدون لوجو',
+      note: 'مساوية تماماً لواجهة الضلف الـ 3 لتدّي شكل مصمت أنيق.'
+    }, new THREE.Vector3(0, 0.38, 0), true);
+
+    // 4. Left & Right Side Panels (2 cm thick, 96 x 35 cm)
+    const leftGrp = new THREE.Group();
+    addBox(leftGrp, 0.02, 0.96, 0.35, matExterior, -1.035, 0.53, -0.01);
+    registerPart(leftGrp, {
+      category: 'الأجناب',
+      name: 'لوح الجنب الأيسر (سمك 2 سم)',
+      dim: '96 × 35 × سمك 2 سم',
+      mat: 'دهان أسود مط بالكامل',
+      note: 'يركب فيه 3 مفصلات هيدروليك تقيلة للضلفة اليسرى.'
+    }, new THREE.Vector3(-0.36, 0, 0), true);
+
+    const rightGrp = new THREE.Group();
+    addBox(rightGrp, 0.02, 0.96, 0.35, matExterior, 1.035, 0.53, -0.01);
+    registerPart(rightGrp, {
+      category: 'الأجناب',
+      name: 'لوح الجنب الأيمن (سمك 2 سم)',
+      dim: '96 × 35 × سمك 2 سم',
+      mat: 'دهان أسود مط بالكامل',
+      note: 'يركب فيه 3 مفصلات هيدروليك تقيلة للضلفة اليمنى.'
+    }, new THREE.Vector3(0.36, 0, 0), true);
+
+    // 5. Back Panel (2 cm thick, 205 x 96 cm)
+    const backGrp = new THREE.Group();
+    addBox(backGrp, 2.05, 0.96, 0.02, matInterior, 0, 0.53, -0.175);
+    registerPart(backGrp, {
+      category: 'الضهر',
+      name: 'لوح الضهر الكامل (سمك 2 سم)',
+      dim: '205 × 96 × سمك 2 سم',
+      mat: 'خشب دهان أسود مط',
+      note: 'يمسك تربيع الوحدة كلها ويثبت القواطيع الوسطى.'
+    }, new THREE.Vector3(0, 0, -0.44), false);
+
+    // 6. Two Internal Vertical Dividers (2 cm thick, 96 x 33 cm)
+    const divDefs = [
+      { x: -0.345, name: 'قاطع رأسي أوسط يسار', ex: -0.08 },
+      { x:  0.345, name: 'قاطع رأسي أوسط يمين', ex:  0.08 }
+    ];
+    for (const dd of divDefs) {
+      const dg = new THREE.Group();
+      addBox(dg, 0.02, 0.96, 0.33, matInterior, dd.x, 0.53, 0.0);
+      // Push-to-Open pistons mounted on dividers for doors
+      addBox(dg, 0.012, 0.018, 0.032, matPiston, dd.x + (dd.x < 0 ? -0.014 : 0.014), 0.53, 0.148);
+      registerPart(dg, {
+        category: 'القواطيع الداخلية',
+        name: dd.name,
+        dim: '96 × 33 × سمك 2 سم',
+        mat: 'خشب دهان أسود مط',
+        note: 'يقسم الوحدة إلى 3 خانات متساوية صافي عرض كل خانة 67 سم ويحمل القرصة العلوية.'
+      }, new THREE.Vector3(dd.ex, 0.06, 0.12), false);
+    }
+
+    // 7. 6 Internal Shelves (2 shelves per bay + bottom floor = 3 levels per bay!)
+    const bayCenters = [
+      { x: -0.69, label: 'الخانة 1 (يسار)', ex: -0.22 },
+      { x:  0.00, label: 'الخانة 2 (وسط)',  ex:  0.00 },
+      { x:  0.69, label: 'الخانة 3 (يمين)', ex:  0.22 }
+    ];
+    const shelfYs = [
+      { y: 0.367, level: 'المستوى 2 (الأوسط)', ey: 0.06, ez: 0.34 },
+      { y: 0.693, level: 'المستوى 3 (العلوي)', ey: 0.18, ez: 0.34 }
+    ];
+    for (const bay of bayCenters) {
+      for (const sy of shelfYs) {
+        const sg = new THREE.Group();
+        addBox(sg, 0.67, 0.02, 0.325, matInterior, bay.x, sy.y, -0.002);
+        registerPart(sg, {
+          category: `أرفف داخلية — ${bay.label}`,
+          name: `رف داخلي — ${sy.level}`,
+          dim: '67 × 32.5 × سمك 2 سم (ارتفاع صافي ~30.7 سم)',
+          mat: 'خشب دهان أسود مط',
+          note: 'يوجد رفين + الأرضية داخل كل خانة = 3 مستويات تخزين مريحة في كل خانة.'
+        }, new THREE.Vector3(bay.ex, sy.ey, sy.ez), false);
+      }
+    }
+
+    // 8. 3 Equal Flat Handle-less Push-to-Open Doors (69.4 x 97.6 x 2 cm)
+    const doorConfigs = [
+      { name: 'ضلفة 1 (يسار) — تاتش', pivotX: -1.043, side: 1, openDir: -1.65, ex: -0.25 },
+      { name: 'ضلفة 2 (وسط) — تاتش',  pivotX: -0.347, side: 1, openDir: -1.65, ex:  0.00 },
+      { name: 'ضلفة 3 (يمين) — تاتش', pivotX:  1.043, side: -1, openDir: 1.65, ex:  0.25 }
+    ];
+    const doorPivots = [];
+    for (const dc of doorConfigs) {
+      const pivot = new THREE.Group();
+      pivot.position.set(dc.pivotX, 0.52, 0.175);
+      const dW = 0.694, dH = 0.976;
+      addBox(pivot, dW, dH, 0.02, matExterior, dc.side * dW / 2, 0, 0);
+      // 3 Heavy-duty hydraulic hinges on hinge side
+      for (const hy of [-0.36, 0, 0.36]) {
+        addBox(pivot, 0.016, 0.055, 0.012, matHinge, dc.side * 0.012, hy, -0.014);
+      }
+      const entry = registerPart(pivot, {
+        category: 'أبواب تاتش (بدون مقابض)',
+        name: dc.name,
+        dim: 'عرض 69.4 × ارتفاع 97.6 × سمك 2 سم',
+        mat: 'أسود مط فلات سادة (بدون لوجو) + 3 مفصلات تقيلة',
+        note: 'تفتح بالضغط (Push-to-Open). يُشترط تركيب 3 مفصلات هيدروليك تقيلة لكل ضلفة.'
+      }, new THREE.Vector3(dc.ex, 0, 0.72), true);
+      doorPivots.push({ pivot, openDir: dc.openDir, angle: 0 });
+    }
+
+    // --- Press-and-Hold Inspector ---
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const holdRing = document.getElementById('hold-ring');
+    const holdCircle = document.getElementById('hold-circle');
+    const partCard = document.getElementById('part-card');
+    const holdHint = document.getElementById('hold-hint');
+    let holdTimer = null, holdRaf = null, holdStart = 0, downPos = { x: 0, y: 0 }, isHolding = false, selectedPart = null;
+    const HOLD_MS = 320, CIRC = 2 * Math.PI * 26;
+
+    function clearHold() {
+      isHolding = false;
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      if (holdRaf) { cancelAnimationFrame(holdRaf); holdRaf = null; }
+      holdRing.style.display = 'none';
+      holdCircle.style.strokeDashoffset = CIRC;
+    }
+
+    function pickPart(cx, cy) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((cx - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((cy - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(cabinetRoot.children, true).filter(h => h.object.visible && h.object.parent?.visible);
+      for (const hit of hits) {
+        let obj = hit.object;
+        while (obj && !obj.userData.partMeta) obj = obj.parent;
+        if (obj && obj.visible && obj.userData.partMeta) return obj;
+      }
+      return null;
+    }
+
+    function showCard(grp) {
+      selectedPart = grp;
+      const m = grp.userData.partMeta;
+      document.getElementById('pc-category').textContent = m.category;
+      document.getElementById('pc-name').textContent = m.name;
+      document.getElementById('pc-dim').textContent = m.dim;
+      document.getElementById('pc-mat').textContent = m.mat;
+      document.getElementById('pc-note').textContent = m.note;
+      partCard.style.display = 'block';
+      holdHint.style.opacity = '0';
+      if (navigator.vibrate) navigator.vibrate(25);
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      downPos = { x: e.clientX, y: e.clientY };
+      const hit = pickPart(e.clientX, e.clientY);
+      if (!hit) return;
+      isHolding = true; holdStart = performance.now();
+      holdRing.style.left = e.clientX + 'px'; holdRing.style.top = e.clientY + 'px';
+      holdRing.style.display = 'block';
+      function tick(now) {
+        if (!isHolding) return;
+        const p = Math.min(1, (now - holdStart) / HOLD_MS);
+        holdCircle.style.strokeDashoffset = CIRC * (1 - p);
+        if (p < 1) holdRaf = requestAnimationFrame(tick);
+      }
+      holdRaf = requestAnimationFrame(tick);
+      holdTimer = setTimeout(() => { if (isHolding) { clearHold(); showCard(hit); } }, HOLD_MS);
+    });
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (isHolding && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 10) clearHold();
+    });
+    window.addEventListener('pointerup', clearHold);
+    window.addEventListener('pointercancel', clearHold);
+
+    document.getElementById('pc-close').onclick = () => partCard.style.display = 'none';
+    document.getElementById('pc-hide').onclick = () => { if (selectedPart) { selectedPart.visible = false; partCard.style.display = 'none'; } };
+
+    // --- State & Controls ---
+    let targetExplode = 0, currentExplode = 0;
+    let doorsOpen = false, xrayOn = false, dimsOn = true, camTween = null;
+
+    function applyExplode(t) {
+      for (const p of partGroups) {
+        p.group.position.copy(p.basePos).addScaledVector(p.explodeVec, t);
+      }
+    }
+
+    const explodeSlider = document.getElementById('explode-slider');
+    const explodeVal = document.getElementById('explode-val');
+    explodeSlider.addEventListener('input', () => {
+      targetExplode = Number(explodeSlider.value) / 100;
+      explodeVal.textContent = explodeSlider.value + '%';
+    });
+
+    document.getElementById('btn-doors').onclick = () => {
+      doorsOpen = !doorsOpen;
+      document.getElementById('btn-doors').classList.toggle('on', doorsOpen);
+      document.getElementById('lbl-doors').textContent = doorsOpen ? 'مفتوحة' : 'مقفولة';
+    };
+
+    document.getElementById('btn-xray').onclick = () => {
+      xrayOn = !xrayOn;
+      for (const p of partGroups) if (p.hideInXray) p.group.visible = !xrayOn;
+      document.getElementById('btn-xray').classList.toggle('on', xrayOn);
+      document.getElementById('lbl-xray').textContent = xrayOn ? 'داخلي ظاهر' : 'عادي';
+    };
+
+    function showAll() {
+      for (const p of partGroups) p.group.visible = true;
+      xrayOn = false;
+      document.getElementById('btn-xray').classList.remove('on');
+      document.getElementById('lbl-xray').textContent = 'عادي';
+    }
+    document.getElementById('pc-show-all').onclick = showAll;
+    document.getElementById('btn-show-all').onclick = showAll;
+
+    document.getElementById('btn-dims').onclick = () => {
+      dimsOn = !dimsOn;
+      document.getElementById('btn-dims').classList.toggle('on', dimsOn);
+      document.getElementById('lbl-dims').textContent = dimsOn ? 'ظاهرة' : 'مخفية';
+    };
+
+    function getPreset(k) {
+      const p = window.innerHeight > window.innerWidth;
+      const s = p ? 2.65 : 1.1;
+      const ty = p ? 0.40 : 0.52;
+      return {
+        iso:   { pos: new THREE.Vector3(1.8 * s, p ? 1.55 : 1.35, 2.65 * s), target: new THREE.Vector3(0, ty, 0) },
+        front: { pos: new THREE.Vector3(0, 0.55, 3.0 * s),                   target: new THREE.Vector3(0, ty, 0) },
+        side:  { pos: new THREE.Vector3(2.8 * s, 0.55, 0),                   target: new THREE.Vector3(0, ty, 0) },
+        top:   { pos: new THREE.Vector3(0, 2.8 * s, 0.35),                   target: new THREE.Vector3(0, 0.5, 0) }
+      }[k];
+    }
+    function setCam(k) {
+      document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === k));
+      const p = getPreset(k);
+      camTween = { sp: camera.position.clone(), ep: p.pos, st: controls.target.clone(), et: p.target, t: 0 };
+    }
+    document.querySelectorAll('.cam-btn').forEach(b => b.onclick = () => setCam(b.dataset.cam));
+
+    document.getElementById('btn-reset').onclick = () => {
+      explodeSlider.value = 0; targetExplode = 0; explodeVal.textContent = '0%';
+      doorsOpen = false; document.getElementById('btn-doors').classList.remove('on'); document.getElementById('lbl-doors').textContent = 'مقفولة';
+      showAll(); partCard.style.display = 'none'; setCam('iso');
+    };
+
+    document.getElementById('btn-export-glb').onclick = () => {
+      new GLTFExporter().parse(cabinetRoot, (res) => {
+        const blob = new Blob([res], { type: 'model/gltf-binary' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'bar-storage-cabinet-209x37x103.glb'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }, (e) => console.error(e), { binary: true });
+    };
+
+    const dimPts = [
+      { el: document.getElementById('dim-w'), pos: new THREE.Vector3(0, 1.16, 0.185) },
+      { el: document.getElementById('dim-h'), pos: new THREE.Vector3(1.16, 0.52, 0.185) },
+      { el: document.getElementById('dim-d'), pos: new THREE.Vector3(1.12, 0.08, 0) }
+    ];
+    function updateDims() {
+      const w = window.innerWidth, h = window.innerHeight;
+      for (const d of dimPts) {
+        if (!dimsOn) { d.el.style.display = 'none'; continue; }
+        const v = d.pos.clone().project(camera);
+        if (v.z > 1) { d.el.style.display = 'none'; continue; }
+        d.el.style.display = 'block';
+        d.el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
+        d.el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (Math.abs(targetExplode - currentExplode) > 0.001) {
+        currentExplode += (targetExplode - currentExplode) * 0.14;
+        applyExplode(currentExplode);
+      }
+      for (const dp of doorPivots) {
+        const tgt = doorsOpen ? dp.openDir : 0;
+        dp.angle += (tgt - dp.angle) * 0.12;
+        dp.pivot.rotation.y = dp.angle;
+      }
+      if (camTween) {
+        camTween.t += 0.08;
+        const e = 1 - Math.pow(1 - Math.min(1, camTween.t), 3);
+        camera.position.lerpVectors(camTween.sp, camTween.ep, e);
+        controls.target.lerpVectors(camTween.st, camTween.et, e);
+        if (camTween.t >= 1) camTween = null;
+      }
+      controls.update();
+      updateDims();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
