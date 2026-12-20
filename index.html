@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>معاينة 3D تفاعلية — وحدة تخزين البار (209×37×103 سم)</title>
+  <title>معاينة 3D تفاعلية — وحدة تخزين البار (209×37×102 سم)</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -160,7 +160,7 @@
   <div class="top-bar">
     <div class="brand-pill">
       <h1>وحدة تخزين البار — 3D تفاعلية</h1>
-      <span>209×37×103 سم • 3 ضلف تاتش • أسود مط</span>
+      <span>209×37×102 سم • 3 ضلف تاتش • أسود مط</span>
     </div>
     <button class="top-btn" id="btn-export-glb">📦 GLB</button>
   </div>
@@ -199,7 +199,7 @@
   </div>
 
   <div class="dim-label" id="dim-w">العرض: 209 سم</div>
-  <div class="dim-label" id="dim-h">الارتفاع: 103 سم (100+3)</div>
+  <div class="dim-label" id="dim-h">الارتفاع: 102 سم (99+3)</div>
   <div class="dim-label" id="dim-d">العمق: 37 سم</div>
 
   <div class="bottom-dock">
@@ -319,7 +319,7 @@
       return m;
     }
 
-    // Outer dimensions (meters): W=2.09, D=0.37, BodyH=1.00, FeetH=0.03 -> TotalH=1.03
+    // Outer dimensions (meters): W=2.09, D=0.37, BodyH=0.99, FeetH=0.03 -> TotalH=1.02
     // 1. 8 Sturdy Black Feet (3 cm tall)
     const feetGrp = new THREE.Group();
     const footGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.03, 18);
@@ -335,7 +335,7 @@
       name: '8 أرجل سوداء متينة (ارتفاع 3 سم)',
       dim: 'قطر 4 × ارتفاع 3 سم (العدد 8)',
       mat: 'أسود مط ثقيل (موزعة تحت الأجناب والقواطيع)',
-      note: 'ترفع الوحدة 3 سم عن الأرض ليصبح الارتفاع الكلي 103 سم وتمنع ترخيم العرض الـ 209 سم.'
+      note: 'ترفع الوحدة 3 سم عن الأرض ليصبح الارتفاع الكلي 102 سم وتمنع ترخيم العرض الـ 209 سم.'
     }, new THREE.Vector3(0, 0, 0), false);
 
     // 2. Bottom Floor Panel (2 cm thick, 209 x 35 cm)
@@ -351,7 +351,7 @@
 
     // 3. Top Countertop Panel (2 cm thick, 209 x 37 cm)
     const topGrp = new THREE.Group();
-    addBox(topGrp, 2.09, 0.02, 0.37, matExterior, 0, 1.02, 0);
+    addBox(topGrp, 2.09, 0.02, 0.37, matExterior, 0, 1.01, 0);
     registerPart(topGrp, {
       category: 'القرصة العلوية',
       name: 'القرصة العلوية (أسود مط سادة)',
@@ -360,52 +360,52 @@
       note: 'مساوية تماماً لواجهة الضلف الـ 3 لتدّي شكل مصمت أنيق.'
     }, new THREE.Vector3(0, 0.38, 0), true);
 
-    // 4. Left & Right Side Panels (2 cm thick, 96 x 35 cm)
+    // 4. Left & Right Side Panels (2 cm thick, 95 x 35 cm)
     const leftGrp = new THREE.Group();
-    addBox(leftGrp, 0.02, 0.96, 0.35, matExterior, -1.035, 0.53, -0.01);
+    addBox(leftGrp, 0.02, 0.95, 0.35, matExterior, -1.035, 0.525, -0.01);
     registerPart(leftGrp, {
       category: 'الأجناب',
       name: 'لوح الجنب الأيسر (سمك 2 سم)',
-      dim: '96 × 35 × سمك 2 سم',
+      dim: '95 × 35 × سمك 2 سم',
       mat: 'دهان أسود مط بالكامل',
       note: 'يركب فيه 3 مفصلات هيدروليك تقيلة للضلفة اليسرى.'
     }, new THREE.Vector3(-0.36, 0, 0), true);
 
     const rightGrp = new THREE.Group();
-    addBox(rightGrp, 0.02, 0.96, 0.35, matExterior, 1.035, 0.53, -0.01);
+    addBox(rightGrp, 0.02, 0.95, 0.35, matExterior, 1.035, 0.525, -0.01);
     registerPart(rightGrp, {
       category: 'الأجناب',
       name: 'لوح الجنب الأيمن (سمك 2 سم)',
-      dim: '96 × 35 × سمك 2 سم',
+      dim: '95 × 35 × سمك 2 سم',
       mat: 'دهان أسود مط بالكامل',
       note: 'يركب فيه 3 مفصلات هيدروليك تقيلة للضلفة اليمنى.'
     }, new THREE.Vector3(0.36, 0, 0), true);
 
-    // 5. Back Panel (2 cm thick, 205 x 96 cm)
+    // 5. Back Panel (2 cm thick, 205 x 95 cm)
     const backGrp = new THREE.Group();
-    addBox(backGrp, 2.05, 0.96, 0.02, matInterior, 0, 0.53, -0.175);
+    addBox(backGrp, 2.05, 0.95, 0.02, matInterior, 0, 0.525, -0.175);
     registerPart(backGrp, {
       category: 'الضهر',
       name: 'لوح الضهر الكامل (سمك 2 سم)',
-      dim: '205 × 96 × سمك 2 سم',
+      dim: '205 × 95 × سمك 2 سم',
       mat: 'خشب دهان أسود مط',
       note: 'يمسك تربيع الوحدة كلها ويثبت القواطيع الوسطى.'
     }, new THREE.Vector3(0, 0, -0.44), false);
 
-    // 6. Two Internal Vertical Dividers (2 cm thick, 96 x 33 cm)
+    // 6. Two Internal Vertical Dividers (2 cm thick, 95 x 33 cm)
     const divDefs = [
       { x: -0.345, name: 'قاطع رأسي أوسط يسار', ex: -0.08 },
       { x:  0.345, name: 'قاطع رأسي أوسط يمين', ex:  0.08 }
     ];
     for (const dd of divDefs) {
       const dg = new THREE.Group();
-      addBox(dg, 0.02, 0.96, 0.33, matInterior, dd.x, 0.53, 0.0);
+      addBox(dg, 0.02, 0.95, 0.33, matInterior, dd.x, 0.525, 0.0);
       // Push-to-Open pistons mounted on dividers for doors
-      addBox(dg, 0.012, 0.018, 0.032, matPiston, dd.x + (dd.x < 0 ? -0.014 : 0.014), 0.53, 0.148);
+      addBox(dg, 0.012, 0.018, 0.032, matPiston, dd.x + (dd.x < 0 ? -0.014 : 0.014), 0.525, 0.148);
       registerPart(dg, {
         category: 'القواطيع الداخلية',
         name: dd.name,
-        dim: '96 × 33 × سمك 2 سم',
+        dim: '95 × 33 × سمك 2 سم',
         mat: 'خشب دهان أسود مط',
         note: 'يقسم الوحدة إلى 3 خانات متساوية صافي عرض كل خانة 67 سم ويحمل القرصة العلوية.'
       }, new THREE.Vector3(dd.ex, 0.06, 0.12), false);
@@ -418,8 +418,8 @@
       { x:  0.69, label: 'الخانة 3 (يمين)', ex:  0.22 }
     ];
     const shelfYs = [
-      { y: 0.367, level: 'المستوى 2 (الأوسط)', ey: 0.06, ez: 0.34 },
-      { y: 0.693, level: 'المستوى 3 (العلوي)', ey: 0.18, ez: 0.34 }
+      { y: 0.363, level: 'المستوى 2 (الأوسط)', ey: 0.06, ez: 0.34 },
+      { y: 0.687, level: 'المستوى 3 (العلوي)', ey: 0.18, ez: 0.34 }
     ];
     for (const bay of bayCenters) {
       for (const sy of shelfYs) {
@@ -428,14 +428,14 @@
         registerPart(sg, {
           category: `أرفف داخلية — ${bay.label}`,
           name: `رف داخلي — ${sy.level}`,
-          dim: '67 × 32.5 × سمك 2 سم (ارتفاع صافي ~30.7 سم)',
+          dim: '67 × 32.5 × سمك 2 سم (ارتفاع صافي ~30.3 سم)',
           mat: 'خشب دهان أسود مط',
           note: 'يوجد رفين + الأرضية داخل كل خانة = 3 مستويات تخزين مريحة في كل خانة.'
         }, new THREE.Vector3(bay.ex, sy.ey, sy.ez), false);
       }
     }
 
-    // 8. 3 Equal Flat Handle-less Push-to-Open Doors (69.4 x 97.6 x 2 cm)
+    // 8. 3 Equal Flat Handle-less Push-to-Open Doors (69.4 x 96.6 x 2 cm)
     const doorConfigs = [
       { name: 'ضلفة 1 (يسار) — تاتش', pivotX: -1.043, side: 1, openDir: -1.65, ex: -0.25 },
       { name: 'ضلفة 2 (وسط) — تاتش',  pivotX: -0.347, side: 1, openDir: -1.65, ex:  0.00 },
@@ -444,8 +444,8 @@
     const doorPivots = [];
     for (const dc of doorConfigs) {
       const pivot = new THREE.Group();
-      pivot.position.set(dc.pivotX, 0.52, 0.175);
-      const dW = 0.694, dH = 0.976;
+      pivot.position.set(dc.pivotX, 0.515, 0.175);
+      const dW = 0.694, dH = 0.966;
       addBox(pivot, dW, dH, 0.02, matExterior, dc.side * dW / 2, 0, 0);
       // 3 Heavy-duty hydraulic hinges on hinge side
       for (const hy of [-0.36, 0, 0.36]) {
@@ -454,7 +454,7 @@
       const entry = registerPart(pivot, {
         category: 'أبواب تاتش (بدون مقابض)',
         name: dc.name,
-        dim: 'عرض 69.4 × ارتفاع 97.6 × سمك 2 سم',
+        dim: 'عرض 69.4 × ارتفاع 96.6 × سمك 2 سم',
         mat: 'أسود مط فلات سادة (بدون لوجو) + 3 مفصلات تقيلة',
         note: 'تفتح بالضغط (Push-to-Open). يُشترط تركيب 3 مفصلات هيدروليك تقيلة لكل ضلفة.'
       }, new THREE.Vector3(dc.ex, 0, 0.72), true);
@@ -605,7 +605,7 @@
       new GLTFExporter().parse(cabinetRoot, (res) => {
         const blob = new Blob([res], { type: 'model/gltf-binary' });
         const url = URL.createObjectURL(blob);
-        const a = document.createElement('a'); a.href = url; a.download = 'bar-storage-cabinet-209x37x103.glb'; a.click();
+        const a = document.createElement('a'); a.href = url; a.download = 'bar-storage-cabinet-209x37x102.glb'; a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }, (e) => console.error(e), { binary: true });
     };
